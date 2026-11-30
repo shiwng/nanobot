@@ -18,11 +18,19 @@ _BLOCKED_NETWORKS = [
     ipaddress.ip_network("127.0.0.0/8"),
     ipaddress.ip_network("169.254.0.0/16"),   # link-local / cloud metadata
     ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.0.2.0/24"),      # TEST-NET-1
     ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("198.18.0.0/15"),     # benchmarking
+    ipaddress.ip_network("198.51.100.0/24"),   # TEST-NET-2
+    ipaddress.ip_network("203.0.113.0/24"),    # TEST-NET-3
+    ipaddress.ip_network("224.0.0.0/4"),       # multicast
+    ipaddress.ip_network("240.0.0.0/4"),       # reserved / broadcast
     ipaddress.ip_network("::/128"),            # unspecified; may route to local host
     ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("2001:db8::/32"),     # documentation
     ipaddress.ip_network("fc00::/7"),          # unique local
     ipaddress.ip_network("fe80::/10"),         # link-local v6
+    ipaddress.ip_network("ff00::/8"),          # multicast
 ]
 
 _URL_RE = re.compile(r"https?://[^\s\"'`;|<>]+", re.IGNORECASE)
@@ -118,6 +126,8 @@ def resolve_url_target(
 
     try:
         infos = socket.getaddrinfo(hostname, None, socket.AF_UNSPEC, socket.SOCK_STREAM)
+    except UnicodeError:
+        return False, f"Cannot resolve hostname: {hostname}", ()
     except socket.gaierror:
         if not trust_remote_dns:
             return False, f"Cannot resolve hostname: {hostname}", ()

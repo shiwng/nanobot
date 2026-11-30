@@ -179,6 +179,51 @@ def test_resolve_url_target_returns_validated_public_ips():
     assert resolved_ips == ("93.184.216.34",)
 
 
+@pytest.mark.parametrize(
+    "ip",
+    [
+        "224.0.0.1",
+        "239.1.1.1",
+        "240.0.0.1",
+        "255.255.255.255",
+        "198.18.0.1",
+        "198.19.255.255",
+        "192.0.2.1",
+        "198.51.100.1",
+        "203.0.113.5",
+        "ff02::1",
+        "2001:db8::1",
+    ],
+)
+def test_resolve_url_target_rejects_non_public_ip_literals(ip: str) -> None:
+    host = f"[{ip}]" if ":" in ip else ip
+    ok, error, resolved_ips = resolve_url_target(f"https://{host}/")
+
+    assert not ok, f"Should block {ip}"
+    assert "blocked" in error.lower()
+    assert resolved_ips == ()
+
+
+@pytest.mark.parametrize("ip", ["93.184.216.34", "2606:4700::6810:84e5"])
+def test_resolve_url_target_allows_public_ip_literals(ip: str) -> None:
+    host = f"[{ip}]" if ":" in ip else ip
+    ok, error, resolved_ips = resolve_url_target(f"https://{host}/")
+
+    assert ok, error
+    assert resolved_ips == (ip,)
+
+
+@pytest.mark.parametrize("trust_remote_dns", [False, True])
+def test_resolve_url_target_rejects_malformed_idna_hostname(trust_remote_dns: bool) -> None:
+    ok, error, resolved_ips = resolve_url_target(
+        "http://a..b/", trust_remote_dns=trust_remote_dns
+    )
+
+    assert not ok
+    assert error == "Cannot resolve hostname: a..b"
+    assert resolved_ips == ()
+
+
 @pytest.mark.parametrize("character", ["\x00", "\t", " ", "\x7f"], ids=["nul", "tab", "space", "del"])
 def test_resolve_url_target_rejects_invalid_hostname_before_dns(character: str) -> None:
     with patch("nanobot.security.network.socket.getaddrinfo") as getaddrinfo:
